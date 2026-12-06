@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build standalone Zhukov postcard catalog for static hosting."""
+"""Build the public postcard catalog and preserved collection exports."""
 import concurrent.futures, json, pathlib, re, shutil, urllib.request, urllib.error
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -90,12 +90,55 @@ for entry in catalog["entries"]:
     for k in ("image", "reverse"):
         if entry.get(k) in downloaded and downloaded[entry[k]]:
             entry[k] = downloaded[entry[k]]
-(DEST / "zhukov_catalog.json").write_text(
-    json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-)
+def export_json(filename, value):
+    (DEST / filename).write_text(
+        json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+
+# Keep legacy Zhukov exports stable while exposing the broader catalog separately.
+export_json("zhukov_catalog.json", catalog)
+raw = json.loads((SOURCE / "zarubin.json").read_text(encoding="utf-8"))
+zarubin = {"entries": [], "lots": raw.get("lots", []), "sources": raw.get("sources", []),
+           "asof": raw["asof"]}
+ids = {entry["id"] for entry in catalog["entries"]}
+for i, row in enumerate(raw["entries"]):
+    id_ = row["id"]
+    year = row["year"]
+    if id_ in ids or not re.fullmatch(r"Z-\d{4}-[A-Z0-9-]+", id_) or not 1960 <= year <= 1991:
+        raise ValueError(f"Bad Zarubin catalog ID or year: {id_!r}, {year}")
+    ids.add(id_)
+    observations = row["observations"]
+    if not observations or any(not o["source"].startswith("https://")
+            or o["price_rub"] <= 0 or o["type"] not in ("Продажа", "Предложение", "Архивное предложение", "Финальная ставка")
+            for o in observations):
+        raise ValueError(f"Missing or invalid price source: {id_}")
+    ask = [o["price_rub"] for o in observations if o["type"] in ("Предложение", "Архивное предложение")]
+    sold = [o["price_rub"] for o in observations if o["type"] == "Продажа"]
+    decade = year // 10 * 10
+    zarubin["entries"].append({
+        "id": id_, "number": None, "title": row["title"], "years": str(year),
+        "era": "soviet", "collection": "zarubin", "genre": "Поздравительные",
+        "section": f"СССР · {decade}-е", "edition": row["edition"], "notes": row.get("notes", ""),
+        "sort": 1000 + (year - 1960) * 1000 + i, "ref": row.get("ref", observations[0]["source"]),
+        "image": "", "reverse": "", "scanSources": row.get("scanSources", []),
+        "ask_min": min(ask, default=None), "ask_max": max(ask, default=None), "ask_count": len(ask),
+        "sold_min": min(sold, default=None), "sold_max": max(sold, default=None), "sold_count": len(sold),
+        "observations": [{"entry_id": id_, **o} for o in observations],
+    })
+export_json("zarubin_catalog.json", zarubin)
+for entry in catalog["entries"]:
+    entry.update(collection="zhukov", genre="Художественные · скульптура",
+                 era="soviet" if entry["section"].startswith("СССР") else "imperial")
+for lot in catalog["lots"]:
+    lot.update(collection="zhukov", era="imperial")
+catalog["entries"].extend(zarubin["entries"])
+catalog["lots"].extend(dict(lot, collection="zarubin", era="soviet") for lot in zarubin["lots"])
+catalog["sources"].extend(zarubin["sources"])
+export_json("catalog.json", catalog)
 newdata = "const D=" + json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + ";const E="
 html = html[:match.start()] + newdata + html[match.end():]
-html = html.replace("</head>", '<meta name="description" content="Иллюстрированный каталог почтовых открыток Иннокентия Жукова: выпуски, изображения, цены предложений и ссылки на источники."></head>')
+html = html.replace("</head>", '<meta name="description" content="Каталог дореволюционных и советских открыток: Иннокентий Жуков, Владимир Зарубин, цены предложений и завершённых продаж."></head>')
 (DEST / "index.html").write_text(html, encoding="utf-8")
 for filename in ("zhukov_registry.csv", "zhukov_observations.csv"):
     shutil.copyfile(SOURCE / filename, DEST / filename)
