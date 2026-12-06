@@ -11,6 +11,9 @@ match = re.search(r'const D=(\{.*?\});const E=', html, flags=re.DOTALL)
 if match is None:
     raise RuntimeError("Could not locate catalog data")
 catalog = json.loads(match.group(1))
+(DEST / "zhukov_catalog.json").write_text(
+    json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+)
 image_urls = sorted({entry[k] for entry in catalog["entries"] for k in ("image", "reverse") if entry.get(k, "").startswith("https://")})
 (DEST / "images").mkdir(exist_ok=True)
 def get_image(index_url):
