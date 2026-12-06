@@ -19,10 +19,19 @@ def publish_scan(scan):
     """Copy the matching local scans and return their public paths."""
     museum = re.fullmatch(r"Ф\.СЖ\.О\.(\d+)", scan.get("inventory", ""))
     market = re.fullmatch(r"https://meshok\.net/item/(\d+)", scan["url"])
+    bidspirit = re.fullmatch(
+        r"https://ru\.bidspirit\.com/ui/lotPage/oldpaper/source/catalog/auction/\d+/lot/(\d+)/view",
+        scan["url"],
+    )
+    litfund = re.fullmatch(r"https://www\.litfund\.ru/auction/(\d+)/(\d+)/", scan["url"])
     if museum:
         stem = f"museum-{int(museum[1]):03d}"
     elif market:
         stem = f"market-{market[1]}"
+    elif bidspirit:
+        stem = f"bidspirit-{bidspirit[1]}"
+    elif litfund:
+        stem = f"litfund-{litfund[1]}-{litfund[2]}"
     else:
         return {}
 
