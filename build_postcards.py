@@ -11,15 +11,53 @@ match = re.search(r'const D=(\{.*?\});const E=', html, flags=re.DOTALL)
 if match is None:
     raise RuntimeError("Could not locate catalog data")
 catalog = json.loads(match.group(1))
-(DEST / "zhukov_catalog.json").write_text(
-    json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-)
-image_urls = sorted({entry[k] for entry in catalog["entries"] for k in ("image", "reverse") if entry.get(k, "").startswith("https://")})
-(DEST / "images").mkdir(exist_ok=True)
+IMAGE_DIR = DEST / "images"
+IMAGE_DIR.mkdir(exist_ok=True)
+
+
+def publish_scan(scan):
+    """Copy the matching local scans and return their public paths."""
+    museum = re.fullmatch(r"Ф\.СЖ\.О\.(\d+)", scan.get("inventory", ""))
+    if not museum:
+        return {}
+
+    stem = f"museum-{int(museum[1]):03d}"
+    paths = {}
+    for side in ("front", "reverse"):
+        filename = f"{stem}-{side}.webp"
+        original = SOURCE / "scans" / filename
+        if original.is_file():
+            shutil.copyfile(original, IMAGE_DIR / filename)
+            paths[side] = f"images/{filename}"
+    return paths
+
+
+for entry in catalog["entries"]:
+    for scan in entry.get("scanSources", []):
+        photos = publish_scan(scan)
+        if "front" in photos:
+            scan["localFront"] = photos["front"]
+        if "reverse" in photos:
+            scan["localReverse"] = photos["reverse"]
+
+    primary = next((scan for scan in entry.get("scanSources", []) if scan.get("localFront")), None)
+    if primary:
+        entry["image"] = primary["localFront"]
+        entry["reverse"] = primary.get("localReverse", "")
+        entry["imageSource"] = primary["url"]
+
+image_urls = sorted({
+    entry[key]
+    for entry in catalog["entries"]
+    for key in ("image", "reverse")
+    if entry.get(key, "").startswith("https://")
+})
+
+
 def get_image(index_url):
     index, url = index_url
     filename = f"zhukov-{index:03d}.jpg"
-    path = DEST / "images" / filename
+    path = IMAGE_DIR / filename
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; PostcardCatalog/1.0; research archive)"})
     try:
         with urllib.request.urlopen(req, timeout=9) as resp:
@@ -39,10 +77,18 @@ for entry in catalog["entries"]:
     for k in ("image", "reverse"):
         if entry.get(k) in downloaded and downloaded[entry[k]]:
             entry[k] = downloaded[entry[k]]
+(DEST / "zhukov_catalog.json").write_text(
+    json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+)
 newdata = "const D=" + json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + ";const E="
 html = html[:match.start()] + newdata + html[match.end():]
 html = html.replace("</head>", '<meta name="description" content="Иллюстрированный каталог почтовых открыток Иннокентия Жукова: выпуски, изображения, цены предложений и ссылки на источники."></head>')
 (DEST / "index.html").write_text(html, encoding="utf-8")
 for filename in ("zhukov_registry.csv", "zhukov_observations.csv"):
     shutil.copyfile(SOURCE / filename, DEST / filename)
-print("Published items:", len(catalog["entries"]), "images cached:", sum(bool(v) for v in downloaded.values()), "of", len(image_urls))
+print(
+    "Published items:", len(catalog["entries"]),
+    "with front images:", sum(bool(entry.get("image")) for entry in catalog["entries"]),
+    "with reverse images:", sum(bool(entry.get("reverse")) for entry in catalog["entries"]),
+    "external images cached:", sum(bool(path) for path in downloaded.values()), "of", len(image_urls),
+)
