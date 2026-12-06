@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build the public postcard catalog and preserved collection exports."""
-import concurrent.futures, json, pathlib, re, shutil, urllib.request, urllib.error
+import concurrent.futures, csv, json, pathlib, re, shutil, urllib.request, urllib.error
 
 ROOT = pathlib.Path(__file__).resolve().parent
 SOURCE = ROOT / "postcards_src"
@@ -100,33 +100,56 @@ def export_json(filename, value):
 export_json("zhukov_catalog.json", catalog)
 raw = json.loads((SOURCE / "zarubin.json").read_text(encoding="utf-8"))
 zarubin = {"entries": [], "lots": raw.get("lots", []), "sources": raw.get("sources", []),
-           "asof": raw["asof"]}
+           "asof": raw["asof"], "coverage": raw.get("coverage", {}), "aliases": raw.get("aliases", {})}
 ids = {entry["id"] for entry in catalog["entries"]}
 for i, row in enumerate(raw["entries"]):
     id_ = row["id"]
     year = row["year"]
-    if id_ in ids or not re.fullmatch(r"Z-\d{4}-[A-Z0-9-]+", id_) or not 1960 <= year <= 1991:
+    if id_ in ids or not re.fullmatch(r"Z-\d{4}-[A-Z0-9-]+", id_) or (year is not None and not 1962 <= year <= 2026):
         raise ValueError(f"Bad Zarubin catalog ID or year: {id_!r}, {year}")
     ids.add(id_)
     observations = row["observations"]
-    if not observations or any(not o["source"].startswith("https://")
+    if not row.get("ref", observations[0]["source"] if observations else "").startswith("https://") or any(not o["source"].startswith("https://")
             or o["price_rub"] <= 0 or o["type"] not in ("Продажа", "Предложение", "Архивное предложение", "Финальная ставка")
             for o in observations):
         raise ValueError(f"Missing or invalid price source: {id_}")
     ask = [o["price_rub"] for o in observations if o["type"] in ("Предложение", "Архивное предложение")]
     sold = [o["price_rub"] for o in observations if o["type"] == "Продажа"]
-    decade = year // 10 * 10
+    era = row.get("era", "soviet")
+    decade = year // 10 * 10 if year else None
+    periods = {"soviet": "СССР", "russia": "Россия", "reprint": "Переиздания", "undated": "Эпоха не уточнена"}
+    if era not in periods:
+        raise ValueError(f"Unknown period: {era}")
+    period = periods[era] + (f" · {decade}-е" if decade else " · год не установлен")
+    genre = row.get("genre") or "Поздравительные"
     zarubin["entries"].append({
-        "id": id_, "number": None, "title": row["title"], "years": str(year),
-        "era": "soviet", "collection": "zarubin", "genre": "Поздравительные",
-        "section": f"СССР · {decade}-е", "edition": row["edition"], "notes": row.get("notes", ""),
-        "sort": 1000 + (year - 1960) * 1000 + i, "ref": row.get("ref", observations[0]["source"]),
+        "id": id_, "number": None, "title": row["title"], "years": str(year) if year else "Год не установлен",
+        "era": era, "collection": "zarubin", "genre": genre, "year": year,
+        "section": period, "edition": row["edition"], "notes": row.get("notes", ""),
+        "sort": 100000 + ((year or 2999) - 1960) * 1000 + i,
+        "ref": row.get("ref") or observations[0]["source"],
+        "issue_date": row.get("date", ""), "print_order": row.get("order", ""), "print_run": row.get("print_run"),
         "image": "", "reverse": "", "scanSources": row.get("scanSources", []),
         "ask_min": min(ask, default=None), "ask_max": max(ask, default=None), "ask_count": len(ask),
         "sold_min": min(sold, default=None), "sold_max": max(sold, default=None), "sold_count": len(sold),
         "observations": [{"entry_id": id_, **o} for o in observations],
     })
 export_json("zarubin_catalog.json", zarubin)
+with (DEST / "zarubin_registry.csv").open("w", newline="", encoding="utf-8-sig") as file:
+    writer = csv.writer(file, delimiter=";")
+    writer.writerow(["ID", "Название", "Год", "Период", "Тема", "Издание", "Дата издания", "Заказ", "Тираж",
+                     "Предложения от", "Предложения до", "Продажи от", "Продажи до", "Наблюдений продаж", "Источник"])
+    for entry in zarubin["entries"]:
+        writer.writerow([entry[k] for k in ("id", "title", "year", "section", "genre", "edition", "issue_date",
+                        "print_order", "print_run", "ask_min", "ask_max", "sold_min", "sold_max", "sold_count", "ref")])
+with (DEST / "zarubin_observations.csv").open("w", newline="", encoding="utf-8-sig") as file:
+    writer = csv.writer(file, delimiter=";")
+    writer.writerow(["ID", "Название", "Статус", "Цена, ₽", "Продавец/площадка", "Дата наблюдения", "Источник", "Примечание"])
+    for entry in zarubin["entries"]:
+        for o in entry["observations"]:
+            writer.writerow([entry["id"], entry["title"]] + [o.get(k, "") for k in ("type", "price_rub",
+                            "seller", "date", "source", "note")])
+
 for entry in catalog["entries"]:
     entry.update(collection="zhukov", genre="Художественные · скульптура",
                  era="soviet" if entry["section"].startswith("СССР") else "imperial")
@@ -135,8 +158,9 @@ for lot in catalog["lots"]:
 catalog["entries"].extend(zarubin["entries"])
 catalog["lots"].extend(dict(lot, collection="zarubin", era="soviet") for lot in zarubin["lots"])
 catalog["sources"].extend(zarubin["sources"])
+catalog["zarubin_coverage"] = zarubin["coverage"]
 export_json("catalog.json", catalog)
-newdata = "const D=" + json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + ";const E="
+newdata = "const D=" + json.dumps(catalog, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c") + ";const E="
 html = html[:match.start()] + newdata + html[match.end():]
 html = html.replace("</head>", '<meta name="description" content="Каталог дореволюционных и советских открыток: Иннокентий Жуков, Владимир Зарубин, цены предложений и завершённых продаж."></head>')
 (DEST / "index.html").write_text(html, encoding="utf-8")
