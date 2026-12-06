@@ -18,10 +18,14 @@ IMAGE_DIR.mkdir(exist_ok=True)
 def publish_scan(scan):
     """Copy the matching local scans and return their public paths."""
     museum = re.fullmatch(r"Ф\.СЖ\.О\.(\d+)", scan.get("inventory", ""))
-    if not museum:
+    market = re.fullmatch(r"https://meshok\.net/item/(\d+)", scan["url"])
+    if museum:
+        stem = f"museum-{int(museum[1]):03d}"
+    elif market:
+        stem = f"market-{market[1]}"
+    else:
         return {}
 
-    stem = f"museum-{int(museum[1]):03d}"
     paths = {}
     for side in ("front", "reverse"):
         filename = f"{stem}-{side}.webp"
