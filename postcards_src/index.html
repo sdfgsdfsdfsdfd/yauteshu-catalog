@@ -46,7 +46,7 @@ body:has(dialog[open]){overflow:hidden}
 .homecards h2,.market-guide h2{margin:0 0 7px;font-size:20px}.homecards p,.market-guide p{margin:5px 0 10px;line-height:1.55}.homecards a{display:inline-block;margin:5px 10px 0 0}.market-guide{margin:15px 0}.market-guide ul{padding-left:20px;line-height:1.55}
 .compact-art{min-height:44px!important;height:auto!important;aspect-ratio:auto!important;background:#f3ecdf;padding:8px 12px;color:#625042;font-size:12px;font-weight:650;display:flex;align-items:center}
 .route-title{margin:14px 0 4px;font-size:clamp(23px,5vw,32px)}.route-hint{margin:4px 0 16px;font-size:14px;color:#635448}
-.reverse-example-note{padding:10px 12px;border:1px solid #13a191;background:#edf8f5;color:#204e45;border-radius:8px;margin:6px 0 10px;font-size:14px;line-height:1.4}.viewer .reverse-example-note{margin:8px 0;width:min(760px,92vw);text-align:left}</style></head><body><header><div class="kicker">Филокартия</div><h1>Каталог коллекционных открыток</h1><p>Дореволюционные, советские и российские выпуски. Подтверждённые продажи отдельно от цен продавцов.</p></header>
+.photo-source-box{margin:8px 0 12px;padding:10px 12px;background:#f6f1e9;border:1px solid #daccb6;border-radius:8px;line-height:1.55}.photo-select{display:block;margin-bottom:5px}.photo-select select{max-width:100%;margin-left:6px}.lot-photo-link{margin-top:5px;line-height:1.2;padding:4px 7px}</style></head><body><header><div class="kicker">Филокартия</div><h1>Каталог коллекционных открыток</h1><p>Дореволюционные, советские и российские выпуски. Подтверждённые продажи отдельно от цен продавцов.</p></header>
 <main><nav class="era-nav" id="era-nav" aria-label="Эпохи"><a href="./" data-view="home">Главная</a><a href="?era=imperial" data-view="imperial">Дореволюционные / 1917</a><a href="?era=soviet" data-view="soviet">СССР</a><a href="?era=russia" data-view="russia">Россия и переиздания</a><a href="?view=all" data-view="all">Все открытки</a></nav>
 <section id="home-panel" hidden><div class="homecards">
 <article><h2>Дореволюционные и 1917 год</h2><p>Художественные открытки. Елизавета Бём, Сергей Соломко, Община святой Евгении и скульптуры Иннокентия Жукова. Для видовых открыток появится отдельный подраздел, когда будут проверенные лоты.</p><a href="?era=imperial">Художественные →</a><a href="?era=imperial&amp;collection=zhukov">Жуков →</a><br><a href="?collection=bem">Елизавета Бём →</a> <a href="?collection=solomko">Сергей Соломко →</a> <a href="?collection=eugenia">Община св. Евгении →</a></article>
@@ -56,7 +56,7 @@ body:has(dialog[open]){overflow:hidden}
 <h2 class="route-title" id="route-title" hidden></h2><p class="route-hint" id="route-hint" hidden></p>
 <div id="notice" class="notice">Аукционные цены указаны без комиссии покупателя, цены объявлений — без доставки. Один результат торгов не определяет рыночную цену другого выпуска или экземпляра в ином состоянии.</div>
 <div class="stats"><div class="stat"><strong id="n1">—</strong><span>позиций в реестре</span></div><div class="stat"><strong id="n2">—</strong><span>с ценовыми данными</span></div><div class="stat"><strong id="n3">—</strong><span>с иллюстрациями</span></div><div class="stat"><strong id="n4">—</strong><span>поимённо подтверждённых продаж</span></div></div>
-<div class="controls"><input id="q" type="search" placeholder="Название, номер или ID" aria-label="Поиск"><select id="sec" aria-label="Период"></select><select id="theme" aria-label="Тема" hidden></select><select id="artist" aria-label="Художник" hidden></select><select id="fil" aria-label="Фильтр"><option value="">Все позиции</option><option value="priced">Только с ценами</option><option value="sold">С подтверждёнными продажами</option><option value="twosides">С фото обеих сторон из источника</option><option value="missingback">Без подтверждённого оборота</option><option value="missingfront">Без фото лицевой стороны</option><option value="imaged">Только с фотографиями</option><option value="both">С ценой и фотографией</option></select><select id="order" aria-label="Сортировка"><option value="catalog">По каталогу</option><option value="soldhigh">Продажи: дорогие сначала</option><option value="askhigh">Предложения: дорогие сначала</option><option value="az">По названию</option></select><button id="export">Экспорт отобранного CSV</button></div>
+<div class="controls"><input id="q" type="search" placeholder="Название, номер или ID" aria-label="Поиск"><select id="sec" aria-label="Период"></select><select id="theme" aria-label="Тема" hidden></select><select id="artist" aria-label="Художник" hidden></select><select id="fil" aria-label="Фильтр"><option value="">Все позиции</option><option value="priced">Только с ценами</option><option value="sold">С подтверждёнными продажами</option><option value="twosides">С обеими сторонами одного экземпляра</option><option value="missingback">Без подтверждённого оборота</option><option value="missingfront">Без фото лицевой стороны</option><option value="imaged">Только с фотографиями</option><option value="both">С ценой и фотографией</option></select><select id="order" aria-label="Сортировка"><option value="catalog">По каталогу</option><option value="soldhigh">Продажи: дорогие сначала</option><option value="askhigh">Предложения: дорогие сначала</option><option value="az">По названию</option></select><button id="export">Экспорт отобранного CSV</button></div>
 <details id="market-guide" class="market-guide"><summary>Как искать недооценённые открытки</summary><p id="market-summary"></p><ul><li>Сопоставляйте не только сюжет, но и год, издателя и выходные данные на обороте. Переиздания, подписанные экземпляры и чистые открытки сравнивайте отдельно.</li><li>Высокая цена объявления не подтверждает спрос. Начните с фильтра «С подтверждёнными продажами» и сортировки по их цене. Ищите несколько независимых продаж.</li><li>Предел покупки для перепродажи: осторожная оценка суммы продажи минус комиссии, доставка, упаковка и желаемая прибыль. Цену комплекта не делите поровну между карточками.</li></ul></details><div class="summary" id="gallery-summary"><span id="shown" role="status">—</span><span>₽ · предложения и результаты торгов</span></div><div class="grid" id="gallery"></div><nav id="paging" class="collection-nav" aria-label="Страницы каталога" hidden><button type="button" id="prev">← Назад</button><span id="page-count" role="status"></span><button type="button" id="next">Дальше →</button></nav>
 <section id="market-lots"><h2 class="sectiontitle">Результаты торгов наборами</h2><p style="color:#776c61;font-size:13px;max-width:850px">Суммы указаны за лот целиком.</p><div class="lotgrid" id="lots"></div></section>
 <footer><p><strong>Данные:</strong> <a href="catalog.json" download>Весь каталог JSON</a> · Соломко: <a href="solomko_registry.csv" download>реестр</a>, <a href="solomko_observations.csv" download>цены</a> · Община: <a href="eugenia_registry.csv" download>реестр</a>, <a href="eugenia_observations.csv" download>цены</a> · Бём: <a href="bem_registry.csv" download>реестр</a>, <a href="bem_observations.csv" download>цены</a> · <a href="zarubin_catalog.json" download>Зарубин JSON</a> · <a href="zarubin_registry.csv" download>Реестр Зарубина CSV</a> · <a href="zarubin_observations.csv" download>Цены Зарубина CSV</a> · Жуков: <a href="zhukov_registry.csv" download>реестр CSV</a>, <a href="zhukov_observations.csv" download>наблюдения CSV</a>, <a href="zhukov_catalog.json" download>JSON</a>.</p><p><strong>Источники:</strong> <a href="https://www.philocartist.su/articles/articles47.html" target="_blank" rel="noopener">Каталог Жукова Н. Пиотровской</a>; <a href="https://sergeylvovmuseum.ru/otkrytki-skulptury" target="_blank" rel="noopener">музейная коллекция</a>; <a href="https://meshok.net/" target="_blank" rel="noopener">Мешок</a>; <a href="https://ru.bidspirit.com/" target="_blank" rel="noopener">Bidspirit</a>; <a href="https://auction.conros.ru/" target="_blank" rel="noopener">Конрос</a>; <a href="https://www.litfund.ru/" target="_blank" rel="noopener">Литфонд</a>.</p></footer></main>
@@ -105,45 +105,60 @@ function sourceScans(entry) {
   });
   return '<details class="scan-sources"' + (!entry.image ? ' open' : '') + '><summary>Источники и экземпляры</summary><ul>' + items.join('') + '</ul></details>';
 }
-function show(id){const e=E.find(x=>x.id===id);if(!e)return;document.getElementById('mt').textContent=e.title;let out=`<p><span class="pill">${esc(e.id)}</span> <span class="pill">${esc(e.section)}</span></p>`;if(!e.reverse)out+='<p class="sub">'+(e.reverseStatus==='unverified'?'Оборот этой открытки не удалось подтвердить по источнику.':'Фото оборота этой открытки пока нет.')+'</p>';if(e.image || e.reverse || e.reverseExample)out+='<div id="modal-sides" class="sides" aria-label="Сторона открытки"></div><div id="modal-photo"></div>';out+=sourceScans(e);out+=`<p>${e.artist?'<strong>Художник:</strong> '+esc(e.artist)+'<br>':''}<strong>Издание:</strong> ${esc(e.edition)}${e.collection==="zhukov"?'<br><strong>Номер по Пиотровской:</strong> '+esc(e.number):''}<br>${e.issue_date?'<strong>Дата издания:</strong> '+esc(e.issue_date)+'<br>':''}${e.print_order?'<strong>Заказ:</strong> '+esc(e.print_order)+'<br>':''}${e.print_run?'<strong>Тираж:</strong> '+f(e.print_run)+'<br>':''}${e.publisher_number?'<strong>Номер издателя:</strong> '+esc(e.publisher_number)+'<br>':''}<strong>Ориентир предложений:</strong> ${e.ask_count ? priceRange(e.ask_min, e.ask_max) : 'пока нет данных'}<br><strong>Подтверждённые продажи:</strong> ${e.sold_count ? (priceRange(e.sold_min, e.sold_max)+", "+e.sold_count+" наблюд.") : "пока нет данных"}.</p><p style="font-size:13px;color:#716657">${esc(e.notes)}</p>`;if(e.observations.length){out+='<h3>Отдельные наблюдения</h3><table class="prices"><thead><tr><th>Цена</th><th>Статус</th><th>Продавец</th><th>Источник</th></tr></thead><tbody>'+e.observations.map(o=>`<tr><td><strong>${f(o.price_rub)} ₽</strong></td><td>${esc(o.type)}</td><td>${esc(o.seller)}<div style="font-size:11px;color:#776c61">${esc(o.date)}</div></td><td><a href="${esc(o.source)}" rel="noopener" target="_blank">Лот</a></td></tr>${o.note?'<tr><td colspan="4" style="font-size:11px;color:#776c61;padding-top:0">'+esc(o.note)+'</td></tr>':''}`).join('')+'</tbody></table>'}else out+='<p><em>Ценовых наблюдений для конкретной позиции пока нет.</em></p>';out+=`<p><a target="_blank" rel="noopener" href="${esc(e.ref)}">${e.collection==="zarubin"?"Источник и снимки лота":"Исходный каталог"}</a>${e.imageSource&&e.collection==='zhukov'?' · <a target="_blank" rel="noopener" href="'+esc(e.imageSource)+'">Музейное фото</a>':''}</p>`;document.getElementById('mb').innerHTML=out;setPostcardPhotos(e);modal.showModal()}
+function show(id){const e=E.find(x=>x.id===id);if(!e)return;document.getElementById('mt').textContent=e.title;let out=`<p><span class="pill">${esc(e.id)}</span> <span class="pill">${esc(e.section)}</span></p>`;if(e.photoSpecimens?.length)out+='<div id="modal-specimen" class="photo-source-box"></div><div id="modal-sides" class="sides" aria-label="Сторона открытки"></div><div id="modal-photo"></div>';else out+='<p class="sub">Снимков этого экземпляра пока нет.</p>';out+=sourceScans(e);out+=`<p>${e.artist?'<strong>Художник:</strong> '+esc(e.artist)+'<br>':''}<strong>Издание:</strong> ${esc(e.edition)}${e.collection==="zhukov"?'<br><strong>Номер по Пиотровской:</strong> '+esc(e.number):''}<br>${e.issue_date?'<strong>Дата издания:</strong> '+esc(e.issue_date)+'<br>':''}${e.print_order?'<strong>Заказ:</strong> '+esc(e.print_order)+'<br>':''}${e.print_run?'<strong>Тираж:</strong> '+f(e.print_run)+'<br>':''}${e.publisher_number?'<strong>Номер издателя:</strong> '+esc(e.publisher_number)+'<br>':''}<strong>Ориентир предложений:</strong> ${e.ask_count ? priceRange(e.ask_min, e.ask_max) : 'пока нет данных'}<br><strong>Подтверждённые продажи:</strong> ${e.sold_count ? (priceRange(e.sold_min, e.sold_max)+", "+e.sold_count+" наблюд.") : "пока нет данных"}.</p><p style="font-size:13px;color:#716657">${esc(e.notes)}</p>`;if(e.observations.length){out+='<h3>Отдельные наблюдения</h3><p class="sub">Цены относятся к перечисленным лотам, не обязательно к экземпляру на фотографии.</p><table class="prices"><thead><tr><th>Цена</th><th>Статус</th><th>Продавец</th><th>Источник</th></tr></thead><tbody>'+e.observations.map(o=>`<tr><td><strong>${f(o.price_rub)} ₽</strong></td><td>${esc(o.type)}</td><td>${esc(o.seller)}<div style="font-size:11px;color:#776c61">${esc(o.date)}</div></td><td><a href="${esc(o.source)}" rel="noopener" target="_blank">Лот</a>${o.photoSpecimen?`<br><button class="lot-photo-link" type="button" data-lot-photo="${esc(o.photoSpecimen)}">Фото этого лота</button>`:'<br><span class="sub">Фото не привязано</span>'}</td></tr>${o.note?'<tr><td colspan="4" style="font-size:11px;color:#776c61;padding-top:0">'+esc(o.note)+'</td></tr>':''}`).join('')+'</tbody></table>'}else out+='<p><em>Ценовых наблюдений для конкретной позиции пока нет.</em></p>';out+=`<p><a target="_blank" rel="noopener" href="${esc(e.ref)}">${e.collection==="zarubin"?"Источник и снимки лота":"Исходный каталог"}</a>${e.imageSource&&e.collection==='zhukov'?' · <a target="_blank" rel="noopener" href="'+esc(e.imageSource)+'">Музейное фото</a>':''}</p>`;document.getElementById('mb').innerHTML=out;setPostcardPhotos(e);modal.showModal()}
 const modal = document.getElementById('modal');
 const viewer = document.getElementById('viewer');
-let illustratedEntry;
-let activeSide;
+let illustratedEntry, activeSpecimen, activeSide;
 
-function availableSides(entry) {
-  const example=D.reverse_examples?.[entry.reverseExample];
+function availableSides() {
+  if(!activeSpecimen)return [];
   return [
-    {key:'image',label:'Лицевая сторона',path:entry.image,source:entry.imageSource,credit:entry.imageCredit},
-    {key:'reverse',label:'Оборот из того же источника',path:entry.reverse,source:entry.reverseSource,credit:entry.reverseCredit},
-    {key:'example',label:'Типовой оборот',path:example?.image,source:example?.source,credit:example?.credit,title:example?.label,note:example?.note}
+    {key:'image',label:'Лицевая сторона',path:activeSpecimen.image},
+    {key:'reverse',label:'Оборот этого экземпляра',path:activeSpecimen.reverse}
   ].filter(side=>side.path);
 }
-
 function sideButtons(sides) {
-  return sides.map(side => `<button type="button" data-side="${side.key}" aria-pressed="${side.key === activeSide}">${side.label}</button>`).join('');
+  return sides.length<2?'':sides.map(side=>`<button type="button" data-side="${side.key}" aria-pressed="${side.key===activeSide}">${side.label}</button>`).join('');
 }
-
+function specimenLabel(p){
+  const lot=p.source?.match(/meshok\.net\/item\/(\d+)/);
+  if(lot)return 'Мешок · лот № '+lot[1];
+  return p.credit+(p.inventory?' · '+p.inventory:'');
+}
 function setPostcardPhotos(entry) {
   illustratedEntry=entry;
-  activeSide=availableSides(entry)[0]?.key;
-  if(activeSide)renderPhotoSide();
+  activeSpecimen=entry.photoSpecimens?.[0];
+  activeSide='image';
+  if(activeSpecimen)renderPhotoSide();
 }
-
+function chooseSpecimen(key, scroll=false){
+  const specimen=illustratedEntry?.photoSpecimens?.find(p=>p.key===key);
+  if(!specimen)return;
+  activeSpecimen=specimen;
+  activeSide='image';
+  renderPhotoSide();
+  if(scroll)document.getElementById('modal-specimen').scrollIntoView({block:'start',behavior:'smooth'});
+}
 function renderPhotoSide() {
-  const entry=illustratedEntry, sides=availableSides(entry);
-  const side=sides.find(x=>x.key===activeSide);
+  const entry=illustratedEntry, sides=availableSides(), side=sides.find(x=>x.key===activeSide);
   if(!side)return;
-  const isExample=side.key==='example';
-  const notice=isExample?`<aside class="reverse-example-note"><strong>Образец, не оборот этой открытки</strong><br>${esc(side.title)}. ${esc(side.note)}</aside>`:'';
-  const alt=isExample?side.title:side.label+' открытки «'+entry.title+'»';
-  const image=`<img src="${esc(side.path)}" alt="${esc(alt)}" data-source="${esc(side.source||entry.ref)}">`;
-  const credit=side.credit&&side.source?`<p class="sub">${isExample?'Источник образца:':'Фото:'} <a href="${esc(side.source)}" rel="noopener" target="_blank">${esc(side.credit)}</a></p>`:'';
+  const specimens=entry.photoSpecimens||[];
+  const name=specimenLabel(activeSpecimen);
+  const ownPrice=entry.observations?.some(o=>o.photoSpecimen===activeSpecimen.key);
+  const label=ownPrice?'Экземпляр из указанного лота':'Каталожный экземпляр';
+  const warning=!ownPrice&&entry.observations?.length?'<div class="sub">Эти фото не привязаны к ценам ниже.</div>':'';
+  const missing=!activeSpecimen.reverse?'<p class="sub">Оборот именно этого экземпляра не подтверждён.</p>':'';
+  const select=specimens.length>1?`<label class="photo-select">Экземпляр <select id="specimen-select" aria-label="Выбрать экземпляр">${specimens.map(p=>`<option value="${esc(p.key)}"${p.key===activeSpecimen.key?' selected':''}>${esc(specimenLabel(p))}</option>`).join('')}</select></label>`:'';
+  const info=`<strong>${label}:</strong> <a href="${esc(activeSpecimen.source)}" target="_blank" rel="noopener">${esc(name)}</a>${warning}`;
+  document.getElementById('modal-specimen').innerHTML=select+info;
+  const sel=document.getElementById('specimen-select');
+  if(sel)sel.onchange=()=>chooseSpecimen(sel.value);
+  const image=`<img src="${esc(side.path)}" alt="${esc(side.label+' «'+entry.title+'»')}" data-source="${esc(activeSpecimen.source)}">`;
   document.getElementById('modal-sides').innerHTML=sideButtons(sides);
-  document.getElementById('modal-photo').innerHTML=`${notice}<button class="photo-preview" id="enlarge" type="button">${image}<span>Увеличить фото</span></button>${credit}`;
+  document.getElementById('modal-photo').innerHTML=`<button class="photo-preview" id="enlarge" type="button">${image}<span>Увеличить фото</span></button>${missing}`;
   if(viewer.open){
-    document.getElementById('viewer-title').textContent=isExample?'Образец, не оборот этой открытки':entry.title;
-    document.getElementById('viewer-photo').innerHTML=notice+image;
+    document.getElementById('viewer-title').textContent=entry.title+' · '+name;
+    document.getElementById('viewer-photo').innerHTML=image;
     document.getElementById('viewer-sides').innerHTML=sideButtons(sides);
   }
 }
@@ -158,6 +173,8 @@ function handleSideClick(event) {
 }
 
 modal.addEventListener('click', event => {
+  const lot=event.target.closest('[data-lot-photo]');
+  if(lot){chooseSpecimen(lot.dataset.lotPhoto,true);return;}
   if (event.target.closest('#enlarge')) {
     document.getElementById('viewer-title').textContent = illustratedEntry.title;
     viewer.showModal();
@@ -215,7 +232,14 @@ if(['zarubin','bem','solomko','eugenia'].includes(collection)){
  summary.textContent+=' '+(D[collection+'_coverage']?.basis||'');
  guide.open=true;
 }
-if(!home)render();
+if(!home){
+ render();
+ const chosen=params.get('card');
+ if(chosen&&scope.some(e=>e.id===chosen)){
+   show(chosen);
+   if(params.get('specimen'))chooseSpecimen(params.get('specimen'));
+ }
+}
 </script><script>
 // Show an explicit link to the source rather than a broken image placeholder.
 document.addEventListener('error',function(event){

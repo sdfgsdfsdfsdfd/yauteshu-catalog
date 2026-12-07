@@ -96,42 +96,100 @@ def export_json(filename, value):
     )
 
 
-# An example is a separate reference, never a specimen's reverse field.
+# Reverse files belong to photographed specimens; never show an unrelated template.
 import hashlib
-EXAMPLES = SOURCE / "reverse_examples"
-review = json.loads((EXAMPLES / "review.json").read_text(encoding="utf-8"))
-reverse_examples = json.loads((EXAMPLES / "manifest.json").read_text(encoding="utf-8"))
-example_dir = IMAGE_DIR / "reverse-examples"
-example_dir.mkdir(exist_ok=True)
-for key, example in reverse_examples.items():
-    if not re.fullmatch(r"[a-z_]+", key) or not example["source"].startswith("https://"):
-        raise ValueError(f"Bad reverse example: {key}")
-    filename = key + ".webp"
-    shutil.copyfile(EXAMPLES / filename, example_dir / filename)
-    example["image"] = f"images/reverse-examples/{filename}"
-catalog["reverse_examples"] = reverse_examples
+from zipfile import ZipFile
+from io import BytesIO
+from urllib.parse import urlparse
+PAIR_ROOT = SOURCE / "verified_pairs"
+review = json.loads((SOURCE / "reverse_examples" / "review.json").read_text(encoding="utf-8"))
+pair_data = json.loads((PAIR_ROOT / "manifest.json").read_text(encoding="utf-8"))
+pair_pack = ZipFile(BytesIO(b"".join(part.read_bytes() for part in sorted(PAIR_ROOT.glob("part-*.bin")))))
+pair_dir = IMAGE_DIR / "lots"
+pair_dir.mkdir(exist_ok=True)
+all_pair_ids = set()
 back_audit = {"hidden": [], "swapped": []}
 unused_reverse_paths = set()
 
 def exact_lot(url):
     return bool(re.search(r"/lot/|/offer/|/item/|pic\.php\?id=|filocartist\.ru/[^/]+\.html|litfund\.ru/auction/\d+/\d+/", url or ""))
 
+def listing_key(raw):
+    try:
+        p = urlparse(raw or "")
+    except ValueError:
+        return ""
+    if p.scheme != "https" or not p.netloc:
+        return ""
+    host = p.netloc.lower().removeprefix("www.")
+    if host == "meshok.net":
+        m = re.match(r"/item/(\d+)", p.path)
+        if m:
+            return f"meshok.net/item/{m[1]}"
+    return host + p.path.rstrip("/")
+
+def attach_specimens(entry):
+    # The existing gallery's own specimen remains selectable, without implying
+    # it is a separate merchant offer. A market row can only open its own pair.
+    photos = []
+    if entry.get("image"):
+        named = next((s for s in entry.get("scanSources",[]) if s.get("localFront")==entry["image"]), {})
+        photos.append({
+            "key":"catalogue", "source":entry.get("imageSource") or entry["ref"],
+            "credit":entry.get("imageCredit") or named.get("name") or "Каталожный источник",
+            "inventory":named.get("inventory",""),
+            "image":entry["image"], "reverse":entry.get("reverse",""),
+            "kind":"catalogue",
+        })
+    for record in pair_data.get(entry["id"],[]):
+        ident, source = record["id"], record["source"]
+        if not re.fullmatch(r"mesh-\d+", ident) or listing_key(source)!=f"meshok.net/item/{ident.split('-')[1]}":
+            raise ValueError(f"Bad lot photo source: {ident}")
+        if ident in all_pair_ids:
+            raise ValueError(f"Lot mapped to multiple entries: {ident}")
+        all_pair_ids.add(ident)
+        obj = {"key":ident,"source":source,"credit":"Мешок · лот № "+ident.split("-")[1],"kind":"lot"}
+        for side,field in (("front","image"),("reverse","reverse")):
+            file = ident+"-"+side+".webp"
+            data = pair_pack.read(file)
+            if data[:4]!=b"RIFF" or data[8:12]!=b"WEBP" or len(data)>500_000:
+                raise ValueError(f"Invalid WebP: {file}")
+            (pair_dir / file).write_bytes(data)
+            obj[field] = "images/lots/"+file
+        duplicate = next((x for x in photos if listing_key(x["source"])==listing_key(source)), None)
+        if duplicate:
+            photos.remove(duplicate)
+        photos.append(obj)
+        if record.get("default"):
+            photos.remove(obj)
+            photos.insert(0,obj)
+    if not photos:
+        return
+    if not photos[0].get("reverse"):
+        usable = next((p for p in photos if p.get("reverse")), None)
+        if usable:
+            photos.remove(usable)
+            photos.insert(0,usable)
+    sources = {}
+    for pair in photos:
+        python_key = listing_key(pair["source"])
+        if python_key:
+            sources[python_key] = pair["key"]
+    for obs in entry.get("observations",[]):
+        if (key:=sources.get(listing_key(obs["source"]))) and exact_lot(obs["source"]):
+            obs["photoSpecimen"] = key
+    entry["photoSpecimens"] = photos
+    p=photos[0]
+    entry["image"],entry["imageSource"],entry["imageCredit"] = p["image"],p["source"],p["credit"]
+    entry["reverse"] = p.get("reverse","")
+    if entry["reverse"]:
+        entry["reverseSource"],entry["reverseCredit"] = p["source"],p["credit"]
+        entry["reverseStatus"] = "same_source"
+    else:
+        entry.pop("reverseSource",None)
+        entry.pop("reverseCredit",None)
+
 def prepare_back(entry):
-    era = entry.get("era") or ("soviet" if entry.get("section","").startswith("СССР") else "imperial")
-    edition = entry.get("edition","").lower().replace("ё","е")
-    key = None
-    if era == "imperial":
-        if entry.get("publisher_eugenia") or re.search(r"общин[^·,]*евгении", edition):
-            key = "eugenia"
-        elif edition.strip() == "ришар":
-            key = "rishar"
-        else:
-            key = "imperial"
-    elif era == "soviet":
-        year = entry.get("year")
-        key = "soviet_early" if isinstance(year, int) and year < 1971 else "soviet_index"
-    if key:
-        entry["reverseExample"] = key
     path = entry.get("reverse")
     found = None
     rejected = False
@@ -178,6 +236,7 @@ def prepare_back(entry):
                 unused_reverse_paths.add(scan["localReverse"])
             scan.pop("localReverse",None)
             scan.pop("reverse",None)
+    attach_specimens(entry)
 
 # Keep legacy Zhukov exports stable while exposing the broader catalog separately.
 for entry in catalog["entries"]:
@@ -258,7 +317,6 @@ if unknown_scan_ids := set(photo_manifest) - {entry["id"] for entry in zarubin["
     raise ValueError(f"Unknown Zarubin photo ID: {sorted(unknown_scan_ids)}")
 for entry in zarubin["entries"]:
     prepare_back(entry)
-zarubin["reverse_examples"] = reverse_examples
 export_json("zarubin_catalog.json", zarubin)
 with (DEST / "zarubin_registry.csv").open("w", newline="", encoding="utf-8-sig") as file:
     writer = csv.writer(file, delimiter=";")
@@ -320,7 +378,6 @@ for i, row in enumerate(bem_raw["entries"]):
         row.update({prefix+"_min": min(vals, default=None), prefix+"_max": max(vals, default=None), prefix+"_count": len(vals)})
     prepare_back(row)
     bem["entries"].append(row)
-bem["reverse_examples"] = reverse_examples
 export_json("bem_catalog.json", bem)
 with (DEST / "bem_registry.csv").open("w", newline="", encoding="utf-8-sig") as file:
     writer = csv.writer(file, delimiter=";")
@@ -399,7 +456,7 @@ for entry in catalog["entries"]:
 catalog["lots"].extend(thematic.get("lots", []))
 for name in ("solomko", "eugenia"):
     rows = [r for r in catalog["entries"] if name in r["collections"]]
-    data = {"entries":rows, "asof":thematic["asof"], "coverage":thematic["coverage"][name], "sources":thematic["sources"].get(name, []), "reverse_examples":reverse_examples}
+    data = {"entries":rows, "asof":thematic["asof"], "coverage":thematic["coverage"][name], "sources":thematic["sources"].get(name, [])}
     export_json(name + "_catalog.json", data)
     catalog[name + "_coverage"] = data["coverage"]
     with (DEST / (name + "_registry.csv")).open("w", newline="", encoding="utf-8-sig") as file:
@@ -414,11 +471,11 @@ for name in ("solomko", "eugenia"):
         for row in rows:
             for o in row["observations"]:
                 w.writerow([row["id"],row["title"]]+[o.get(k,"") for k in ("type","price_rub","seller","date","source","note")])
-visible_images = {e.get(k) for e in catalog["entries"] for k in ("image","reverse")}
+visible_images = {e.get(k) for e in catalog["entries"] for k in ("image","reverse")} | {s.get(k) for e in catalog["entries"] for s in e.get("photoSpecimens",[]) for k in ("image","reverse")}
 for path in unused_reverse_paths - visible_images:
     if isinstance(path, str) and path.startswith("images/"):
         (DEST / path).unlink(missing_ok=True)
-print("Reverse audit:", len(back_audit["hidden"]), "withheld;", len(back_audit["swapped"]), "swapped")
+print("Reverse audit:", len(back_audit["hidden"]), "withheld;", len(back_audit["swapped"]), "swapped;", len(all_pair_ids), "specific lot pairs")
 export_json("catalog.json", catalog)
 newdata = "const D=" + json.dumps(catalog, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c") + ";const E="
 html = html[:match.start()] + newdata + html[match.end():]
