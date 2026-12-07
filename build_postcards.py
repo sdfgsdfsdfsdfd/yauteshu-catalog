@@ -112,7 +112,7 @@ back_audit = {"hidden": [], "swapped": []}
 unused_reverse_paths = set()
 
 def exact_lot(url):
-    return bool(re.search(r"/lot/|/offer/|/item/|pic\.php\?id=|filocartist\.ru/[^/]+\.html|litfund\.ru/auction/\d+/\d+/", url or ""))
+    return bool(re.search(r"/lot/|/offer/|/item/|pic\.php\?id=|filocartist\.ru/[^/]+\.html|litfund\.ru/auction/\d+/\d+/|dvaveka\.ru/bumazhnaja-kollekcija/otkrytki/[^/]+/$", url or ""))
 
 def listing_key(raw):
     try:
@@ -414,6 +414,12 @@ if theme_data.is_file():
     thematic = json.loads(gzip.decompress(theme_data.read_bytes()))
 else:
     thematic = json.loads((SOURCE / "imperial_expansion.json").read_text(encoding="utf-8"))
+# Independently checked image pairs and archive evidence from later passes.
+theme_add_dir = SOURCE / "historical_additions"
+theme_add_file = theme_add_dir / "manifest.json"
+theme_add = json.loads(theme_add_file.read_text(encoding="utf-8")) if theme_add_file.is_file() else {}
+thematic["entries"].extend(theme_add.get("entries",[]))
+thematic.setdefault("lots",[]).extend(theme_add.get("lots",[]))
 theme_dir = IMAGE_DIR / "imperial"
 theme_dir.mkdir(exist_ok=True)
 theme_parts = sorted((SOURCE / "imperial_photos").glob("part-*.bin"))
@@ -431,13 +437,28 @@ for i, row in enumerate(thematic["entries"]):
     row.setdefault("scanSources", [])
     row.setdefault("notes", "")
     photo_records = {k: row.pop(k, None) for k in ("front", "reverse")}
+    addition = theme_add.get("photos",{}).get(item_id, {})
+    if addition:
+        if addition.get("front"):
+            photo_records = {k: addition.get(k) for k in ("front","reverse")}
+        for key in ("title", "publisher_number"):
+            if key in addition:
+                row[key] = addition[key]
+        if addition.get("sourceRef"):
+            row["scanSources"].append(addition["sourceRef"])
+        row.setdefault("observations",[]).extend(addition.get("observations",[]))
     row["image"], row["reverse"] = "", ""
     for side, field in (("front", "image"), ("reverse", "reverse")):
         rec = photo_records[side]
         if not rec:
             continue
         fname = f"{item_id}-{side}.webp"
-        raw_image = theme_pack.read(fname)
+        if rec.get("file"):
+            if rec["file"] != fname.lower():
+                raise ValueError(f"Bad supplemental scan file: {item_id}")
+            raw_image = (theme_add_dir / rec["file"]).read_bytes()
+        else:
+            raw_image = theme_pack.read(fname)
         if raw_image[:4] != b"RIFF" or raw_image[8:12] != b"WEBP" or len(raw_image)>500_000:
             raise ValueError(f"Not a local WebP: {fname}")
         (theme_dir / fname).write_bytes(raw_image)
