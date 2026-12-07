@@ -248,10 +248,85 @@ catalog["entries"].extend(bem["entries"])
 catalog["sources"].extend(bem["sources"])
 catalog["bem_coverage"] = bem["coverage"]
 catalog["lots"].extend(dict(lot, collection="bem") for lot in bem_raw.get("lots", []))
+# Artists and publishers are separate axes: a single item can appear in both views.
+def collection_tags(entry):
+    tags = {entry.get("collection")}
+    if entry.get("publisher_eugenia"):
+        tags.add("eugenia")
+    if entry.get("artist") == "Сергей Соломко":
+        tags.add("solomko")
+    return sorted(tag for tag in tags if tag)
+
+for entry in bem["entries"]:
+    entry["artist"] = "Елизавета Бём"
+    entry["publisher_eugenia"] = entry.get("edition") == "Община св. Евгении"
+
+import gzip
+theme_data = SOURCE / "imperial_expansion.json.gz"
+if theme_data.is_file():
+    thematic = json.loads(gzip.decompress(theme_data.read_bytes()))
+else:
+    thematic = json.loads((SOURCE / "imperial_expansion.json").read_text(encoding="utf-8"))
+theme_dir = IMAGE_DIR / "imperial"
+theme_dir.mkdir(exist_ok=True)
+theme_parts = sorted((SOURCE / "imperial_photos").glob("part-*.bin"))
+if not theme_parts:
+    raise RuntimeError("Historical photo assets are missing")
+theme_pack = ZipFile(BytesIO(b"".join(part.read_bytes() for part in theme_parts)))
+allowed_obs = {"Предложение", "Архивное предложение", "Финальная ставка", "Продажа"}
+for i, row in enumerate(thematic["entries"]):
+    item_id = row["id"]
+    if item_id in ids or not re.fullmatch(r"[SE]-[A-Z0-9-]+", item_id):
+        raise ValueError(f"Bad historical catalog ID: {item_id}")
+    ids.add(item_id)
+    row["sort"] = 20000 + i
+    row.setdefault("number", None)
+    row.setdefault("scanSources", [])
+    row.setdefault("notes", "")
+    photo_records = {k: row.pop(k, None) for k in ("front", "reverse")}
+    row["image"], row["reverse"] = "", ""
+    for side, field in (("front", "image"), ("reverse", "reverse")):
+        rec = photo_records[side]
+        if not rec:
+            continue
+        fname = f"{item_id}-{side}.webp"
+        raw_image = theme_pack.read(fname)
+        if raw_image[:4] != b"RIFF" or raw_image[8:12] != b"WEBP" or len(raw_image)>500_000:
+            raise ValueError(f"Not a local WebP: {fname}")
+        (theme_dir / fname).write_bytes(raw_image)
+        row[field] = f"images/imperial/{fname}"
+        row[field+"Source"], row[field+"Credit"] = rec["source"], rec["credit"]
+    row["observations"] = [dict(o, entry_id=item_id) for o in row.get("observations", [])]
+    if any(o["type"] not in allowed_obs or o["price_rub"]<=0 or not o["source"].startswith("https://") for o in row["observations"]):
+        raise ValueError(f"Unverified or malformed pricing: {item_id}")
+    for prefix, statuses in (("ask", ("Предложение", "Архивное предложение")), ("sold", ("Продажа",))):
+        vals = [o["price_rub"] for o in row["observations"] if o["type"] in statuses]
+        row.update({prefix+"_min": min(vals, default=None), prefix+"_max": max(vals, default=None), prefix+"_count": len(vals)})
+    catalog["entries"].append(row)
+for entry in catalog["entries"]:
+    entry["collections"] = collection_tags(entry)
+catalog["lots"].extend(thematic.get("lots", []))
+for name in ("solomko", "eugenia"):
+    rows = [r for r in catalog["entries"] if name in r["collections"]]
+    data = {"entries":rows, "asof":thematic["asof"], "coverage":thematic["coverage"][name], "sources":thematic["sources"].get(name, [])}
+    export_json(name + "_catalog.json", data)
+    catalog[name + "_coverage"] = data["coverage"]
+    with (DEST / (name + "_registry.csv")).open("w", newline="", encoding="utf-8-sig") as file:
+        w = csv.writer(file, delimiter=";")
+        keys=("id","title","artist","edition","years","genre","image","reverse","ask_min","ask_max","sold_min","sold_max","ref")
+        w.writerow(["ID","Название","Автор","Издательство","Период","Тема","Лицевая","Оборот","Предложения от","Предложения до","Продажи от","Продажи до","Источник"])
+        for row in rows:
+            w.writerow([row.get(k,"") for k in keys])
+    with (DEST / (name + "_observations.csv")).open("w", newline="", encoding="utf-8-sig") as file:
+        w = csv.writer(file, delimiter=";")
+        w.writerow(["ID","Название","Статус","Цена, ₽","Продавец/площадка","Дата","Источник","Примечание"])
+        for row in rows:
+            for o in row["observations"]:
+                w.writerow([row["id"],row["title"]]+[o.get(k,"") for k in ("type","price_rub","seller","date","source","note")])
 export_json("catalog.json", catalog)
 newdata = "const D=" + json.dumps(catalog, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c") + ";const E="
 html = html[:match.start()] + newdata + html[match.end():]
-html = html.replace("</head>", '<meta name="description" content="Каталог дореволюционных и советских открыток: Иннокентий Жуков, Елизавета Бём, Владимир Зарубин, цены предложений и завершённых продаж."></head>')
+html = html.replace("</head>", '<meta name="description" content="Каталог дореволюционных и советских открыток: Елизавета Бём, Сергей Соломко, Община святой Евгении, Жуков, Зарубин. Фото и цены."></head>')
 (DEST / "index.html").write_text(html, encoding="utf-8")
 for filename in ("zhukov_registry.csv", "zhukov_observations.csv"):
     shutil.copyfile(SOURCE / filename, DEST / filename)
