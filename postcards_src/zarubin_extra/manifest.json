@@ -1,0 +1,38 @@
+{
+  "Z-1969-BOAT": {
+    "front": {
+      "attribution": "Мешок",
+      "source": "https://meshok.net/pic.php?id=337737433"
+    }
+  },
+  "Z-1964-HOUSE": {
+    "front": {
+      "attribution": "Мешок",
+      "source": "https://meshok.net/pic.php?id=363811577"
+    },
+    "reverse": {
+      "attribution": "Мешок",
+      "source": "https://meshok.net/pic.php?id=363811577"
+    }
+  },
+  "Z-1968-BEARS": {
+    "front": {
+      "attribution": "Мешок",
+      "source": "https://meshok.net/pic.php?id=366521851"
+    },
+    "reverse": {
+      "attribution": "Мешок",
+      "source": "https://meshok.net/pic.php?id=366521851"
+    }
+  },
+  "Z-1969-CONGRATS": {
+    "front": {
+      "attribution": "Монетник · версия с тем же названием и годом",
+      "source": "https://www.monetnik.ru/pochtovye-marki/otkrytki/rsfsr-i-sssr/drugie/otkrytka-otkrytoe-pismo-357212/"
+    },
+    "reverse": {
+      "attribution": "Монетник · версия с тем же названием и годом",
+      "source": "https://www.monetnik.ru/pochtovye-marki/otkrytki/rsfsr-i-sssr/drugie/otkrytka-otkrytoe-pismo-357212/"
+    }
+  }
+}

@@ -101,6 +101,41 @@ export_json("zhukov_catalog.json", catalog)
 raw = json.loads((SOURCE / "zarubin.json").read_text(encoding="utf-8"))
 zarubin = {"entries": [], "lots": raw.get("lots", []), "sources": raw.get("sources", []),
            "asof": raw["asof"], "coverage": raw.get("coverage", {}), "aliases": raw.get("aliases", {})}
+# The ZIP is versioned as numbered parts: the build never needs a photo provider.
+from io import BytesIO
+from zipfile import ZipFile
+parts = sorted((SOURCE / "zarubin_photos").glob("part-*.bin"))
+if not parts:
+    raise RuntimeError("Zarubin photo assets are missing")
+photo_pack = ZipFile(BytesIO(b"".join(part.read_bytes() for part in parts)))
+photo_manifest = json.loads(photo_pack.read("manifest.json"))
+photo_additions = SOURCE / "zarubin_extra"
+extra_manifest = json.loads((photo_additions / "manifest.json").read_text(encoding="utf-8"))
+for entry_id, sides in extra_manifest.items():
+    photo_manifest.setdefault(entry_id, {}).update(sides)
+public_scan_dir = IMAGE_DIR / "zarubin"
+if public_scan_dir.exists():
+    shutil.rmtree(public_scan_dir)
+public_scan_dir.mkdir()
+
+def local_zarubin_photos(entry_id):
+    pictures = {}
+    for side, field in (("front", "image"), ("reverse", "reverse")):
+        record = photo_manifest.get(entry_id, {}).get(side)
+        if record is None:
+            continue
+        if not record["source"].startswith("https://") or not record["attribution"]:
+            raise ValueError(f"Missing photo source for {entry_id} {side}")
+        filename = f"{entry_id}-{side}.webp"
+        raw_image = (photo_additions / filename).read_bytes() if side in extra_manifest.get(entry_id, {}) else photo_pack.read(filename)
+        if len(raw_image) > 500_000 or raw_image[:4] != b"RIFF" or raw_image[8:12] != b"WEBP":
+            raise ValueError(f"Invalid WebP: {filename}")
+        (public_scan_dir / filename).write_bytes(raw_image)
+        pictures[field] = f"images/zarubin/{filename}"
+        pictures[field + "Source"] = record["source"]
+        pictures[field + "Credit"] = record["attribution"]
+    return pictures
+
 ids = {entry["id"] for entry in catalog["entries"]}
 for i, row in enumerate(raw["entries"]):
     id_ = row["id"]
@@ -129,11 +164,13 @@ for i, row in enumerate(raw["entries"]):
         "sort": 100000 + ((year or 2999) - 1960) * 1000 + i,
         "ref": row.get("ref") or observations[0]["source"],
         "issue_date": row.get("date", ""), "print_order": row.get("order", ""), "print_run": row.get("print_run"),
-        "image": "", "reverse": "", "scanSources": row.get("scanSources", []),
+        "image": "", "reverse": "", **local_zarubin_photos(id_), "scanSources": row.get("scanSources", []),
         "ask_min": min(ask, default=None), "ask_max": max(ask, default=None), "ask_count": len(ask),
         "sold_min": min(sold, default=None), "sold_max": max(sold, default=None), "sold_count": len(sold),
         "observations": [{"entry_id": id_, **o} for o in observations],
     })
+if unknown_scan_ids := set(photo_manifest) - {entry["id"] for entry in zarubin["entries"]}:
+    raise ValueError(f"Unknown Zarubin photo ID: {sorted(unknown_scan_ids)}")
 export_json("zarubin_catalog.json", zarubin)
 with (DEST / "zarubin_registry.csv").open("w", newline="", encoding="utf-8-sig") as file:
     writer = csv.writer(file, delimiter=";")
