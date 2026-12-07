@@ -196,10 +196,62 @@ catalog["entries"].extend(zarubin["entries"])
 catalog["lots"].extend(dict(lot, collection="zarubin", era="soviet") for lot in zarubin["lots"])
 catalog["sources"].extend(zarubin["sources"])
 catalog["zarubin_coverage"] = zarubin["coverage"]
+# Elisabeth Böhm: all image bytes are supplied by the versioned source archive.
+bem_raw = json.loads((SOURCE / "bem.json").read_text(encoding="utf-8"))
+bem_dir = IMAGE_DIR / "bem"
+bem_dir.mkdir(exist_ok=True)
+bem_parts = sorted((SOURCE / "bem_photos").glob("part-*.bin"))
+if not bem_parts:
+    raise RuntimeError("Böhm photo assets are missing")
+bem_pack = ZipFile(BytesIO(b"".join(part.read_bytes() for part in bem_parts)))
+bem = {"entries": [], "asof": bem_raw["asof"], "coverage": bem_raw["coverage"], "sources": bem_raw["sources"]}
+for i, row in enumerate(bem_raw["entries"]):
+    item_id = row["id"]
+    if item_id in ids or not re.fullmatch(r"B-[A-Z0-9-]+", item_id):
+        raise ValueError(f"Invalid Böhm ID: {item_id}")
+    ids.add(item_id)
+    row["collection"] = "bem"
+    row["sort"] = 10000 + i
+    row.setdefault("number", None)
+    photo_records = {k: row.pop(k, None) for k in ("front", "reverse")}
+    row["image"], row["reverse"] = "", ""
+    for side, field in (("front", "image"), ("reverse", "reverse")):
+        rec = photo_records[side]
+        if rec is None:
+            continue
+        fname = f"{item_id}-{side}.webp"
+        raw_image = bem_pack.read(fname)
+        if raw_image[:4] != b"RIFF" or raw_image[8:12] != b"WEBP" or len(raw_image) > 500_000:
+            raise ValueError(f"Invalid Böhm WebP: {fname}")
+        (bem_dir / fname).write_bytes(raw_image)
+        row[field] = f"images/bem/{fname}"
+        row[field+"Source"], row[field+"Credit"] = rec["source"], rec["credit"]
+    row["observations"] = [dict(o, entry_id=item_id) for o in row.get("observations", [])]
+    for prefix, statuses in (("ask", ("Предложение", "Архивное предложение")), ("sold", ("Продажа",))):
+        vals = [o["price_rub"] for o in row["observations"] if o["type"] in statuses]
+        row.update({prefix+"_min": min(vals, default=None), prefix+"_max": max(vals, default=None), prefix+"_count": len(vals)})
+    bem["entries"].append(row)
+export_json("bem_catalog.json", bem)
+with (DEST / "bem_registry.csv").open("w", newline="", encoding="utf-8-sig") as file:
+    writer = csv.writer(file, delimiter=";")
+    fields = ("id","title","edition","years","genre","image","reverse","ask_min","ask_max","sold_min","sold_max","ref")
+    writer.writerow(["ID","Название","Издательство","Период","Тема","Лицевая","Оборот","Предложения от","Предложения до","Продажи от","Продажи до","Источник"])
+    for row in bem["entries"]:
+        writer.writerow([row.get(k,"") for k in fields])
+with (DEST / "bem_observations.csv").open("w", newline="", encoding="utf-8-sig") as file:
+    w = csv.writer(file, delimiter=";")
+    w.writerow(["ID","Название","Статус","Цена, ₽","Продавец/площадка","Дата","Источник","Примечание"])
+    for row in bem["entries"]:
+        for o in row["observations"]:
+            w.writerow([row["id"],row["title"]]+[o.get(k,"") for k in ("type","price_rub","seller","date","source","note")])
+catalog["entries"].extend(bem["entries"])
+catalog["sources"].extend(bem["sources"])
+catalog["bem_coverage"] = bem["coverage"]
+catalog["lots"].extend(dict(lot, collection="bem") for lot in bem_raw.get("lots", []))
 export_json("catalog.json", catalog)
 newdata = "const D=" + json.dumps(catalog, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c") + ";const E="
 html = html[:match.start()] + newdata + html[match.end():]
-html = html.replace("</head>", '<meta name="description" content="Каталог дореволюционных и советских открыток: Иннокентий Жуков, Владимир Зарубин, цены предложений и завершённых продаж."></head>')
+html = html.replace("</head>", '<meta name="description" content="Каталог дореволюционных и советских открыток: Иннокентий Жуков, Елизавета Бём, Владимир Зарубин, цены предложений и завершённых продаж."></head>')
 (DEST / "index.html").write_text(html, encoding="utf-8")
 for filename in ("zhukov_registry.csv", "zhukov_observations.csv"):
     shutil.copyfile(SOURCE / filename, DEST / filename)
