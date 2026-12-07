@@ -1,0 +1,37 @@
+{
+  "imperial": {
+    "label": "Дореволюционное открытое письмо с разделителем",
+    "note": "Один из распространённых макетов: место для письма слева, место для адреса справа. У разных издателей выходные данные, сетка и штемпели различаются.",
+    "source": "https://auction.ru/offer/bem_moroz_ne_velik_rishar_60-i349169834690598.html",
+    "credit": "Auction.ru",
+    "specimen": "B-27-1-02"
+  },
+  "eugenia": {
+    "label": "Бланк Общины святой Евгении с эмблемой Красного Креста",
+    "note": "Пример бланка этого издателя. Эмблема и надписи зависели от выпуска; по этому образцу нельзя установить серию.",
+    "source": "https://auction.ru/offer/khudozhnik_bilibin_spas_na_reke_kokshenge_totemskogo_uezda_vologodskoj_gub_v_polzu_obshchiny_sv_evgenii-i250198421427977.html",
+    "credit": "Auction.ru",
+    "specimen": "E-A250198421427977"
+  },
+  "rishar": {
+    "label": "Открытое письмо издательства «Ришар»",
+    "note": "Пример одного из бланков «Ришар». Номер, печать и выходные данные конкретного выпуска могут отличаться.",
+    "source": "https://auction.ru/offer/s_solomko-i5546036963.html",
+    "credit": "Auction.ru",
+    "specimen": "S-AUC307559520377104"
+  },
+  "soviet_early": {
+    "label": "Советская открытка 1960-х без сетки индекса",
+    "note": "Пример адресной стороны советской открытки 1960-х. Это не общая разметка всех советских открыток.",
+    "source": "https://auction.ru/offer/a815_v_zarubin_i_s_rusakov_s_novym_godom_1963_g_redkaja_chistaja-i363071326619876.html",
+    "credit": "Auction.ru",
+    "specimen": "Z-1963-KVA-NYEAR91"
+  },
+  "soviet_index": {
+    "label": "Советская маркированная открытка с сеткой индекса",
+    "note": "Пример советского бланка с индексной сеткой, напечатанной маркой и полями для адреса; на отдельных выпусках этих элементов нет.",
+    "source": "https://meshok.net/item/367469363",
+    "credit": "Мешок",
+    "specimen": "Z-1976-RADIO"
+  }
+}
